@@ -87,8 +87,15 @@ export default function ReadinessScore({ checkedIds, onChange }: ReadinessScoreP
   return (
     <div className="glass-card p-6 flex flex-col md:flex-row gap-6 items-center">
       {/* Visual Ring representation */}
-      <div className="relative shrink-0 flex items-center justify-center w-36 h-36">
-        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+      <div 
+        className="relative shrink-0 flex items-center justify-center w-36 h-36"
+        role="progressbar"
+        aria-valuenow={score}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Monsoon readiness progress score"
+      >
+        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
           {/* Background circle */}
           <circle
             cx="50"
@@ -122,9 +129,9 @@ export default function ReadinessScore({ checkedIds, onChange }: ReadinessScoreP
       <div className="flex-1 w-full">
         <div className="flex items-center gap-2 mb-3">
           {score === 100 ? (
-            <Award className="w-5 h-5 text-green-400 animate-bounce" />
+            <Award className="w-5 h-5 text-green-400 animate-bounce" aria-hidden="true" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-blue-400" />
+            <AlertCircle className="w-5 h-5 text-blue-400" aria-hidden="true" />
           )}
           <h3 className="font-bold text-white text-base">
             {score === 100 ? "Monsoon Mitra Certified Safe!" : "Personal Readiness Dashboard"}
@@ -144,9 +151,11 @@ export default function ReadinessScore({ checkedIds, onChange }: ReadinessScoreP
         <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
           {READINESS_ITEMS.map((item) => {
             const isChecked = checkedIds.includes(item.id);
+            const inputId = `readiness-item-${item.id}`;
             return (
               <label
                 key={item.id}
+                htmlFor={inputId}
                 className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer select-none ${
                   isChecked
                     ? "bg-green-500/10 border-green-500/30 text-green-300 hover:bg-green-500/15"
@@ -155,6 +164,7 @@ export default function ReadinessScore({ checkedIds, onChange }: ReadinessScoreP
               >
                 <input
                   type="checkbox"
+                  id={inputId}
                   checked={isChecked}
                   onChange={() => handleToggle(item.id)}
                   className="sr-only"
@@ -163,6 +173,7 @@ export default function ReadinessScore({ checkedIds, onChange }: ReadinessScoreP
                   className={`w-5 h-5 shrink-0 mt-0.5 transition ${
                     isChecked ? "text-green-400 fill-green-400/20" : "text-slate-500"
                   }`}
+                  aria-hidden="true"
                 />
                 <div className="flex-1 text-xs md:text-sm font-medium">
                   {item.label}

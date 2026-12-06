@@ -26,6 +26,43 @@ const ENGLISH_SUGGESTIONS = [
   "What emergency actions should I take right now?",
 ];
 
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+const getLangCode = (lang: string): string => {
+  switch (lang) {
+    case "Hindi":
+      return "hi-IN";
+    case "Marathi":
+      return "mr-IN";
+    case "Tamil":
+      return "ta-IN";
+    case "Telugu":
+      return "te-IN";
+    case "Bengali":
+      return "bn-IN";
+    case "Kannada":
+      return "kn-IN";
+    case "Gujarati":
+      return "gu-IN";
+    case "Malayalam":
+      return "ml-IN";
+    case "English":
+    default:
+      return "en-IN";
+  }
+};
+
 export default function VoiceChat({
   profile,
   weather,
@@ -40,7 +77,7 @@ export default function VoiceChat({
   const [error, setError] = useState("");
 
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
@@ -50,8 +87,9 @@ export default function VoiceChat({
   // Setup Web Speech API Speech Recognition
   useEffect(() => {
     if (typeof window !== "undefined") {
+      const windowRecord = window as unknown as Record<string, new () => SpeechRecognitionInstance>;
       const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        windowRecord.SpeechRecognition || windowRecord.webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
         recognition.continuous = false;
@@ -66,12 +104,12 @@ export default function VoiceChat({
           setError("");
         };
 
-        recognition.onresult = (event: any) => {
+        recognition.onresult = (event: { results: Array<Array<{ transcript: string }>> }) => {
           const speechResult = event.results[0][0].transcript;
           setInput(speechResult);
         };
 
-        recognition.onerror = (event: any) => {
+        recognition.onerror = (event: { error: string }) => {
           console.error("Speech recognition error", event.error);
           if (event.error === "not-allowed") {
             setError("Microphone permission denied.");
@@ -97,29 +135,7 @@ export default function VoiceChat({
     };
   }, [profile.language]);
 
-  const getLangCode = (lang: string) => {
-    switch (lang) {
-      case "Hindi":
-        return "hi-IN";
-      case "Marathi":
-        return "mr-IN";
-      case "Tamil":
-        return "ta-IN";
-      case "Telugu":
-        return "te-IN";
-      case "Bengali":
-        return "bn-IN";
-      case "Kannada":
-        return "kn-IN";
-      case "Gujarati":
-        return "gu-IN";
-      case "Malayalam":
-        return "ml-IN";
-      case "English":
-      default:
-        return "en-IN";
-    }
-  };
+
 
   const handleSpeak = (text: string) => {
     if (typeof window === "undefined" || !window.speechSynthesis || !ttsEnabled) return;
@@ -213,9 +229,10 @@ export default function VoiceChat({
       if (ttsEnabled) {
         handleSpeak(data.response);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "AI guidance is temporarily unavailable.";
       console.error("Voice Chat Assistant Error:", err);
-      setError("AI guidance is temporarily unavailable. Weather alerts and emergency contacts remain available.");
+      setError(errMsg);
     } finally {
       setLoading(false);
     }
@@ -298,7 +315,7 @@ export default function VoiceChat({
                   onClick={() => handleSend(s)}
                   className="w-full text-left bg-white/5 border border-white/5 hover:bg-white/10 rounded-lg py-2 px-3 text-xs text-slate-300 transition cursor-pointer"
                 >
-                  "{s}"
+                  &quot;{s}&quot;
                 </button>
               ))}
             </div>
@@ -394,8 +411,10 @@ export default function VoiceChat({
           </button>
 
           {/* Text Input */}
+          <label htmlFor="voice-chat-input" className="sr-only">Type your message</label>
           <input
             type="text"
+            id="voice-chat-input"
             placeholder={
               isListening
                 ? "Listening... speak now"

@@ -10,7 +10,6 @@ interface TravelAssistantProps {
 
 export default function TravelAssistant({
   profile,
-  weather,
   geminiKey,
 }: TravelAssistantProps) {
   const [origin, setOrigin] = useState("");
@@ -61,9 +60,10 @@ export default function TravelAssistant({
       }
 
       setAdvisory(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "AI guidance is temporarily unavailable.";
       console.error("Travel Advisory Evaluation Error:", err);
-      setError("AI guidance is temporarily unavailable. Weather alerts and emergency contacts remain available.");
+      setError(errMsg);
     } finally {
       setLoading(false);
     }
@@ -86,17 +86,18 @@ export default function TravelAssistant({
       {/* Route Inputs */}
       <form onSubmit={handleGetAdvisory} className="glass-card p-6 space-y-4">
         <div className="flex items-center gap-3 border-b border-white/10 pb-3 mb-2">
-          <Navigation className="w-5 h-5 text-blue-400" />
+          <Navigation className="w-5 h-5 text-blue-400" aria-hidden="true" />
           <h2 className="text-lg font-bold text-white">AI Travel Safety Assistant</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400 font-semibold">Starting Point (Origin)</label>
+            <label htmlFor="travel-origin" className="text-xs text-slate-400 font-semibold">Starting Point (Origin)</label>
             <div className="relative">
-              <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
               <input
                 type="text"
+                id="travel-origin"
                 placeholder="e.g. Pune, Maharashtra"
                 value={origin}
                 onChange={(e) => setOrigin(e.target.value)}
@@ -107,11 +108,12 @@ export default function TravelAssistant({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-400 font-semibold">Destination</label>
+            <label htmlFor="travel-destination" className="text-xs text-slate-400 font-semibold">Destination</label>
             <div className="relative">
-              <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
               <input
                 type="text"
+                id="travel-destination"
                 placeholder="e.g. Mumbai, Maharashtra"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
@@ -124,8 +126,9 @@ export default function TravelAssistant({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Mode of Travel</label>
+            <label htmlFor="travel-vehicle" className="text-xs text-slate-400 font-semibold">Mode of Travel</label>
             <select
+              id="travel-vehicle"
               value={vehicle}
               onChange={(e) => setVehicle(e.target.value)}
               className="glass-input text-sm text-slate-200 bg-zinc-900 border-white/10"
@@ -137,8 +140,9 @@ export default function TravelAssistant({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-slate-400 font-semibold">Departure Time</label>
+            <label htmlFor="travel-departureTime" className="text-xs text-slate-400 font-semibold">Departure Time</label>
             <select
+              id="travel-departureTime"
               value={departureTime}
               onChange={(e) => setDepartureTime(e.target.value)}
               className="glass-input text-sm text-slate-200 bg-zinc-900 border-white/10"
@@ -161,7 +165,7 @@ export default function TravelAssistant({
           >
             {loading ? (
               <>
-                <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
@@ -169,7 +173,7 @@ export default function TravelAssistant({
               </>
             ) : (
               <>
-                <Car className="w-4 h-4" />
+                <Car className="w-4 h-4" aria-hidden="true" />
                 Check Route Safety
               </>
             )}
@@ -205,7 +209,7 @@ export default function TravelAssistant({
             <div className="space-y-4">
               <div>
                 <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Shield className="w-4 h-4" />
+                  <Shield className="w-4 h-4" aria-hidden="true" />
                   Recommended Timing
                 </h4>
                 <p className="text-sm text-slate-300 leading-relaxed bg-white/5 p-3 rounded-lg border border-white/5">
@@ -215,7 +219,7 @@ export default function TravelAssistant({
 
               <div>
                 <h4 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Navigation className="w-4 h-4" />
+                  <Navigation className="w-4 h-4" aria-hidden="true" />
                   Alternative Route / Option
                 </h4>
                 <p className="text-sm text-slate-300 leading-relaxed bg-white/5 p-3 rounded-lg border border-white/5">
@@ -227,13 +231,13 @@ export default function TravelAssistant({
             {/* Packing checklist */}
             <div>
               <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                <Backpack className="w-4 h-4" />
+                <Backpack className="w-4 h-4" aria-hidden="true" />
                 What to Carry (Trip Essentials)
               </h4>
               <ul className="space-y-1.5">
                 {advisory.what_to_carry.map((item, idx) => (
                   <li key={idx} className="text-sm text-slate-300 flex items-start gap-2">
-                    <CheckCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <CheckCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -245,7 +249,7 @@ export default function TravelAssistant({
           {advisory.survival_tips && advisory.survival_tips.length > 0 && (
             <div className="border border-white/10 rounded-xl p-4 bg-zinc-950/20">
               <h4 className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <AlertOctagon className="w-4.5 h-4.5" />
+                <AlertOctagon className="w-4.5 h-4.5" aria-hidden="true" />
                 Emergency Action (If stranded on route)
               </h4>
               <ul className="space-y-2">
@@ -263,7 +267,7 @@ export default function TravelAssistant({
 
           {/* Disclaimer */}
           <div className="text-[10px] text-slate-500 bg-white/5 p-3 rounded-lg border border-white/5 flex items-start gap-2 leading-relaxed">
-            <HelpCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+            <HelpCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <strong>Travel Disclaimer:</strong> {advisory.disclaimer || "Advisory details are based on real-time AI weather evaluation. Please prioritize personal judgment and municipal disaster management warnings before embarking on your journey."}
             </div>

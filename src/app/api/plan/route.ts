@@ -63,7 +63,29 @@ Respond ONLY with this JSON object. Do not wrap in markdown code blocks or add e
     // Extract and parse JSON with robust repair logic
     let parsedData;
     try {
-      const parsed = extractAndParseJson(result.text);
+      interface RawPlan {
+        risk_level?: string;
+        riskLevel?: string;
+        summary?: string;
+        do_now?: string[];
+        doNow?: string[];
+        immediate_actions?: string[];
+        immediateActions?: string[];
+        avoid?: string[];
+        things_to_avoid?: string[];
+        thingsToAvoid?: string[];
+        emergency_kit?: string[];
+        emergencyKit?: string[];
+        family_precautions?: string[];
+        familyPrecautions?: string[];
+        emergency_action?: string;
+        emergencyAction?: string;
+        recovery_actions?: string[];
+        recoveryActions?: string[];
+        recoverySafetySteps?: string[];
+      }
+
+      const parsed = extractAndParseJson(result.text) as RawPlan;
       
       // Sanitize keys to enforce the snake_case contract and prevent frontend crashes
       parsedData = {
@@ -85,16 +107,18 @@ Respond ONLY with this JSON object. Do not wrap in markdown code blocks or add e
                           Array.isArray(parsed.recoveryActions) ? parsed.recoveryActions : 
                           Array.isArray(parsed.recoverySafetySteps) ? parsed.recoverySafetySteps : []
       };
-    } catch (e: any) {
-      console.error("AI JSON parsing failure. Raw text:", result.text, "Error:", e.message);
+    } catch (e: unknown) {
+      const errMsg = e instanceof Error ? e.message : String(e);
+      console.error("AI JSON parsing failure. Raw text:", result.text, "Error:", errMsg);
       return NextResponse.json({ 
         error: `Failed to generate plan in JSON format. Raw output: "${result.text.substring(0, 150)}..."` 
       }, { status: 500 });
     }
 
     return NextResponse.json(parsedData);
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : "Internal server error";
     console.error("Plan Generation Error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: errMsg }, { status: 500 });
   }
 }

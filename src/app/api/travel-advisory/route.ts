@@ -92,7 +92,22 @@ Respond ONLY with this JSON object. Do not wrap in markdown code blocks or add e
 
     let parsedData;
     try {
-      const parsed = extractAndParseJson(result.text);
+      interface RawAdvisory {
+        safety_level?: string;
+        safetyLevel?: string;
+        reason?: string;
+        best_time?: string;
+        bestTime?: string;
+        alternate_route?: string;
+        alternateRoute?: string;
+        what_to_carry?: string[];
+        whatToCarry?: string[];
+        survival_tips?: string[];
+        survivalTips?: string[];
+        disclaimer?: string;
+      }
+
+      const parsed = extractAndParseJson(result.text) as RawAdvisory;
       
       // Sanitize keys to enforce the snake_case contract and prevent frontend crashes
       parsedData = {
@@ -106,16 +121,18 @@ Respond ONLY with this JSON object. Do not wrap in markdown code blocks or add e
                        Array.isArray(parsed.survivalTips) ? parsed.survivalTips : [],
         disclaimer: parsed.disclaimer || "AI-assisted guidance; follow local law enforcement warnings."
       };
-    } catch (e: any) {
-      console.error("AI travel advice JSON parsing failure. Raw text:", result.text, "Error:", e.message);
+    } catch (e: unknown) {
+      const errMsg = e instanceof Error ? e.message : String(e);
+      console.error("AI travel advice JSON parsing failure. Raw text:", result.text, "Error:", errMsg);
       return NextResponse.json({ 
         error: `Failed to generate travel advisory in JSON format. Raw output: "${result.text.substring(0, 150)}..."` 
       }, { status: 500 });
     }
 
     return NextResponse.json(parsedData);
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : "Internal server error";
     console.error("Travel Advisory API Error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: errMsg }, { status: 500 });
   }
 }

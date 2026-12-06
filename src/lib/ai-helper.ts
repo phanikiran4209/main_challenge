@@ -1,10 +1,16 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
+interface MessageItem {
+  role: "user" | "assistant" | "model";
+  content?: string;
+  parts?: Array<{ text: string }>;
+}
+
 interface LLMRequest {
   systemPrompt: string;
   userPrompt: string;
   isJson: boolean;
-  history?: any[];
+  history?: MessageItem[];
   geminiKey?: string;
 }
 
@@ -14,7 +20,7 @@ async function callGemini(
   systemPrompt: string,
   userPrompt: string,
   isJson: boolean,
-  history: any[] = []
+  history: MessageItem[] = []
 ) {
   const genAI = new GoogleGenerativeAI(apiKey);
   const model = genAI.getGenerativeModel({
@@ -73,9 +79,10 @@ export async function generateLLMResponse({
       history
     );
     return { provider: "gemini", text };
-  } catch (err: any) {
-    console.warn("Gemini 3.5 execution failed, trying fallback model. Error:", err.message);
-    errors.push(`Gemini 3.5: ${err.message}`);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.warn("Gemini 3.5 execution failed, trying fallback model. Error:", errMsg);
+    errors.push(`Gemini 3.5: ${errMsg}`);
 
     // Try gemini-2.5-flash as a fallback model
     try {
@@ -89,11 +96,13 @@ export async function generateLLMResponse({
         history
       );
       return { provider: "gemini", text };
-    } catch (subErr: any) {
-      errors.push(`Gemini (fallback): ${subErr.message}`);
+    } catch (subErr: unknown) {
+      const subErrMsg = subErr instanceof Error ? subErr.message : String(subErr);
+      errors.push(`Gemini (fallback): ${subErrMsg}`);
     }
   }
 
   // If all attempts failed
   throw new Error(`Gemini API execution failed. Errors:\n- ${errors.join("\n- ")}`);
 }
+

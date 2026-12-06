@@ -66,7 +66,19 @@ const EMERGENCY_HELPLINES = [
 
 export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps) {
   const [sosActive, setSosActive] = useState(false);
-  const [offlineChecks, setOfflineChecks] = useState<string[]>([]);
+  const [offlineChecks, setOfflineChecks] = useState<string[]>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("mitra_offline_checks");
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
   const [incidents, setIncidents] = useState<IncidentReport[]>([]);
   const [helpRequests, setHelpRequests] = useState<HelpRequest[]>([]);
 
@@ -75,14 +87,6 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
   const [newHelp, setNewHelp] = useState({ category: "food", urgency: "medium", location: "", details: "" });
 
   const [activeTab, setActiveTab] = useState<"helplines" | "shelters" | "incidents" | "volunteer">("helplines");
-
-  // Load offline checks state on startup
-  useEffect(() => {
-    const saved = localStorage.getItem("mitra_offline_checks");
-    if (saved) {
-      setOfflineChecks(JSON.parse(saved));
-    }
-  }, []);
 
   const handleOfflineToggle = (id: string) => {
     const updated = offlineChecks.includes(id)
@@ -120,7 +124,7 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
 
     const report: IncidentReport = {
       id: Date.now(),
-      category: newIncident.category as any,
+      category: newIncident.category as IncidentReport["category"],
       description: newIncident.description,
       location: newIncident.location,
       reporter: profile.name || "Citizen",
@@ -138,8 +142,8 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
 
     const req: HelpRequest = {
       id: Date.now(),
-      category: newHelp.category as any,
-      urgency: newHelp.urgency as any,
+      category: newHelp.category as HelpRequest["category"],
+      urgency: newHelp.urgency as HelpRequest["urgency"],
       location: newHelp.location,
       details: newHelp.details,
       requester: profile.name || "Citizen",
@@ -368,8 +372,9 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
               </h3>
               <form onSubmit={handleAddIncident} className="space-y-3.5">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Incident Type</label>
+                  <label htmlFor="incident-category" className="text-[11px] text-slate-400 font-semibold">Incident Type</label>
                   <select
+                    id="incident-category"
                     value={newIncident.category}
                     onChange={(e) => setNewIncident({ ...newIncident, category: e.target.value })}
                     className="glass-input text-xs text-slate-200 bg-zinc-900 border-white/10 py-2"
@@ -382,9 +387,10 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Specific Location</label>
+                  <label htmlFor="incident-location" className="text-[11px] text-slate-400 font-semibold">Specific Location</label>
                   <input
                     type="text"
+                    id="incident-location"
                     placeholder="e.g. Linking road intersection, Bandra"
                     value={newIncident.location}
                     onChange={(e) => setNewIncident({ ...newIncident, location: e.target.value })}
@@ -394,8 +400,9 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Incident Details</label>
+                  <label htmlFor="incident-description" className="text-[11px] text-slate-400 font-semibold">Incident Details</label>
                   <textarea
+                    id="incident-description"
                     placeholder="Provide details of water depth, severity, or active danger."
                     value={newIncident.description}
                     onChange={(e) => setNewIncident({ ...newIncident, description: e.target.value })}
@@ -464,8 +471,9 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
               </h3>
               <form onSubmit={handleAddHelpRequest} className="space-y-3.5">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Help Category</label>
+                  <label htmlFor="help-category" className="text-[11px] text-slate-400 font-semibold">Help Category</label>
                   <select
+                    id="help-category"
                     value={newHelp.category}
                     onChange={(e) => setNewHelp({ ...newHelp, category: e.target.value })}
                     className="glass-input text-xs text-slate-200 bg-zinc-900 border-white/10 py-2"
@@ -478,8 +486,9 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Urgency Level</label>
+                  <label htmlFor="help-urgency" className="text-[11px] text-slate-400 font-semibold">Urgency Level</label>
                   <select
+                    id="help-urgency"
                     value={newHelp.urgency}
                     onChange={(e) => setNewHelp({ ...newHelp, urgency: e.target.value })}
                     className="glass-input text-xs text-slate-200 bg-zinc-900 border-white/10 py-2"
@@ -491,9 +500,10 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Approximate Area / Landmark</label>
+                  <label htmlFor="help-location" className="text-[11px] text-slate-400 font-semibold">Approximate Area / Landmark</label>
                   <input
                     type="text"
+                    id="help-location"
                     placeholder="e.g. Sion West, near Station"
                     value={newHelp.location}
                     onChange={(e) => setNewHelp({ ...newHelp, location: e.target.value })}
@@ -503,8 +513,9 @@ export default function EmergencyPanel({ profile, weather }: EmergencyPanelProps
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] text-slate-400 font-semibold">Details & Instructions</label>
+                  <label htmlFor="help-details" className="text-[11px] text-slate-400 font-semibold">Details & Instructions</label>
                   <textarea
+                    id="help-details"
                     placeholder="Enter details (number of people, power status, specific contact)."
                     value={newHelp.details}
                     onChange={(e) => setNewHelp({ ...newHelp, details: e.target.value })}

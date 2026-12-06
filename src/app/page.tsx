@@ -18,7 +18,6 @@ import {
   MapPin,
   RefreshCw,
   BookOpen,
-  Calendar,
   CloudLightning,
   AlertTriangle
 } from "lucide-react";
@@ -59,9 +58,30 @@ const DEFAULT_WEATHER: WeatherData = {
 };
 
 export default function Home() {
-  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  // Load configuration from local storage on mount using initializers
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    if (typeof window !== "undefined") {
+      const savedProfile = localStorage.getItem("mitra_profile");
+      if (savedProfile) {
+        try {
+          return JSON.parse(savedProfile);
+        } catch {
+          return DEFAULT_PROFILE;
+        }
+      }
+    }
+    return DEFAULT_PROFILE;
+  });
+
   const [weather, setWeather] = useState<WeatherData>(DEFAULT_WEATHER);
-  const [customKey, setCustomKey] = useState("");
+  
+  const [customKey, setCustomKey] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("mitra_gemini_key") || "";
+    }
+    return "";
+  });
+
   const [showKeyConfig, setShowKeyConfig] = useState(false);
   const [cityInput, setCityInput] = useState("");
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -76,21 +96,46 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<"prepare" | "travel" | "chat" | "emergency">("prepare");
   const [planPhase, setPlanPhase] = useState<"before" | "during" | "after">("before");
 
-  // Load configuration from local storage on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedProfile = localStorage.getItem("mitra_profile");
-      if (savedProfile) {
-        setProfile(JSON.parse(savedProfile));
+  // Generate Personalized AI Preparedness Plan
+  const handleGeneratePlan = async (currentProfile: UserProfile = profile, currentWeather: WeatherData = weather) => {
+    setPlanLoading(true);
+    setPlanError("");
+    setPlan(null);
+
+    try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (customKey) {
+        headers["x-gemini-key"] = customKey;
       }
-      const savedKey = localStorage.getItem("mitra_gemini_key") || "";
-      if (savedKey) {
-        setCustomKey(savedKey);
+
+      const res = await fetch("/api/plan", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          profile: currentProfile,
+          weather: currentWeather,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        console.error("Preparedness Plan Generation Error:", data.error);
+        setPlanError("AI guidance is temporarily unavailable. Weather alerts and emergency contacts remain available.");
+        setPlanLoading(false);
+        return;
       }
+
+      setPlan(data);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "AI guidance is temporarily unavailable.";
+      console.error("Preparedness Plan Generation Error:", err);
+      setPlanError(errMsg);
+    } finally {
+      setPlanLoading(false);
     }
-    // Fetch initial weather for default city (Mumbai)
-    fetchWeatherData("Mumbai");
-  }, []);
+  };
 
   const fetchWeatherData = async (city?: string | null, lat?: number, lon?: number) => {
     setWeatherLoading(true);
@@ -111,9 +156,13 @@ export default function Home() {
       }
 
       setWeather(data);
-    } catch (err: any) {
+      if (data.location && data.location !== "Awaiting location synchronization...") {
+        handleGeneratePlan(profile, data);
+      }
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Weather fetch failed.";
       console.error(err);
-      setWeatherError(err.message || "Weather fetch failed.");
+      setWeatherError(errMsg);
     } finally {
       setWeatherLoading(false);
     }
@@ -134,7 +183,7 @@ export default function Home() {
           const { latitude, longitude } = pos.coords;
           await fetchWeatherData(null, latitude, longitude);
         },
-        (err) => {
+        (err: GeolocationPositionError) => {
           console.error(err);
           setWeatherError("GPS access denied. Enter city manually.");
           setWeatherLoading(false);
@@ -148,6 +197,9 @@ export default function Home() {
   const handleSaveProfile = (updatedProfile: UserProfile) => {
     setProfile(updatedProfile);
     localStorage.setItem("mitra_profile", JSON.stringify(updatedProfile));
+    if (weather.location && weather.location !== "Awaiting location synchronization...") {
+      handleGeneratePlan(updatedProfile, weather);
+    }
   };
 
   const handleSaveKey = (e: React.FormEvent) => {
@@ -162,52 +214,10 @@ export default function Home() {
     localStorage.setItem("mitra_profile", JSON.stringify(updated));
   };
 
-  // Generate Personalized AI Preparedness Plan
-  const handleGeneratePlan = async () => {
-    setPlanLoading(true);
-    setPlanError("");
-    setPlan(null);
-
-    try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (customKey) {
-        headers["x-gemini-key"] = customKey;
-      }
-
-      const res = await fetch("/api/plan", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          profile,
-          weather,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        console.error("Preparedness Plan Generation Error:", data.error);
-        setPlanError("AI guidance is temporarily unavailable. Weather alerts and emergency contacts remain available.");
-        setPlanLoading(false);
-        return;
-      }
-
-      setPlan(data);
-    } catch (err: any) {
-      console.error("Preparedness Plan Generation Error:", err);
-      setPlanError("AI guidance is temporarily unavailable. Weather alerts and emergency contacts remain available.");
-    } finally {
-      setPlanLoading(false);
-    }
-  };
-
-  // Automatically refresh AI Plan when weather location changes
+  // Fetch initial weather for default city (Mumbai) on mount
   useEffect(() => {
-    if (weather.location && weather.location !== "Awaiting location synchronization...") {
-      handleGeneratePlan();
-    }
-  }, [weather.location]);
+    fetchWeatherData("Mumbai");
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col">

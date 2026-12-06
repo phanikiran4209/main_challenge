@@ -66,13 +66,13 @@ export function repairTruncatedJson(str: string): string {
  * Extracts and parses valid JSON from a raw string, handling markdown wrappers, 
  * trailing text, and truncation.
  */
-export function extractAndParseJson(rawText: string): any {
+export function extractAndParseJson(rawText: string): unknown {
   const trimmed = rawText.trim();
   
   // 1. Try parsing directly
   try {
     return JSON.parse(trimmed);
-  } catch (e) {}
+  } catch {}
 
   // 2. Remove markdown formatting backticks if present
   let cleanText = trimmed;
@@ -91,7 +91,7 @@ export function extractAndParseJson(rawText: string): any {
   // Try parsing cleaned text
   try {
     return JSON.parse(cleanText);
-  } catch (e) {}
+  } catch {}
 
   // 3. Find first '{' to start parsing
   const firstBraceIdx = cleanText.indexOf("{");
@@ -100,7 +100,7 @@ export function extractAndParseJson(rawText: string): any {
   }
 
   // Slice text from the first brace
-  let possibleJson = cleanText.substring(firstBraceIdx);
+  const possibleJson = cleanText.substring(firstBraceIdx);
 
   // If there's extra conversational text at the end, try to find the matching closing brace
   // We'll first try to find the last closing brace '}'
@@ -109,7 +109,7 @@ export function extractAndParseJson(rawText: string): any {
     const closedCandidate = possibleJson.substring(0, lastBraceIdx + 1);
     try {
       return JSON.parse(closedCandidate);
-    } catch (e) {}
+    } catch {}
   }
 
   // 4. If all direct parsing failed, the JSON may be truncated (missing closing brackets).
@@ -117,7 +117,9 @@ export function extractAndParseJson(rawText: string): any {
   const repairedText = repairTruncatedJson(possibleJson);
   try {
     return JSON.parse(repairedText);
-  } catch (e: any) {
-    throw new Error(`JSON parsing failed after cleaning and repair. Parse error: ${e.message}`);
+  } catch (e: unknown) {
+    const errMsg = e instanceof Error ? e.message : String(e);
+    throw new Error(`JSON parsing failed after cleaning and repair. Parse error: ${errMsg}`);
   }
 }
+

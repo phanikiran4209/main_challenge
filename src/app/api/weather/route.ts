@@ -113,8 +113,8 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const city = searchParams.get("city");
-    let latStr = searchParams.get("lat");
-    let lonStr = searchParams.get("lon");
+    const latStr = searchParams.get("lat");
+    const lonStr = searchParams.get("lon");
 
     let lat = 0;
     let lon = 0;
@@ -208,8 +208,9 @@ export async function GET(request: Request) {
     };
 
     return NextResponse.json(payload);
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : "Internal server error";
     console.error("Weather API Error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: errMsg }, { status: 500 });
   }
 }

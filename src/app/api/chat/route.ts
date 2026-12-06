@@ -44,8 +44,9 @@ Rules:
     });
 
     return NextResponse.json({ response: result.text });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : "Internal server error";
     console.error("Chat API Error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: errMsg }, { status: 500 });
   }
 }
